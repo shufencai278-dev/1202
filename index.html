@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SketchStudy｜手繪插畫風個人學習管理系統</title>
+
+  <!-- 防閃爍主題預載腳本 -->
+  <script>
+    (function () {
+      const storageKey = 'sketchstudy-theme';
+      const saved = localStorage.getItem(storageKey) || 'system';
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved === 'dark' || (saved === 'system' && prefersDark);
+      document.documentElement.classList.toggle('dark', isDark);
+    })();
+  </script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- 手繪感英文字體與繁體中文圓潤字型 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Patrick+Hand&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --bg-paper: #fbf7ef;
+      --bg-card: #fffdf9;
+      --bg-muted: #f3ece0;
+      --bg-subtle: #e8decb;
+      --ink-main: #25221e;
+      --ink-muted: #655e55;
+      --ink-soft: #8d8478;
+      --ink-inverse: #fffdf9;
+      --border-sketch: #282420;
+      --border-soft: rgba(40, 36, 32, 0.22);
+      --accent-ink: #e06d53;
+      --accent-ink-soft: rgba(224, 109, 83, 0.14);
+      --shadow-hard: 3px 3px 0px #282420;
+      --shadow-hard-sm: 2px 2px 0px #282420;
+      --dot-color: rgba(40, 36, 32, 0.08);
+    }
+
+    html.dark {
+      --bg-paper: #171614;
+      --bg-card: #211f1c;
+      --bg-muted: #2b2824;
+      --bg-subtle: #36322d;
+      --ink-main: #f4efe6;
+      --ink-muted: #b8b0a3;
+      --ink-soft: #898175;
+      --ink-inverse: #171614;
+      --border-sketch: #e8e0d2;
+      --border-soft: rgba(232, 224, 210, 0.2);
+      --accent-ink: #f28b72;
+      --accent-ink-soft: rgba(242, 139, 114, 0.16);
+      --shadow-hard: 3px 3px 0px #e8e0d2;
+      --shadow-hard-sm: 2px 2px 0px #e8e0d2;
+      --dot-color: rgba(232, 224, 210, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-paper);
+      background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+      color: var(--ink-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .font-hand {
+      font-family: 'Patrick Hand', 'Fredoka', 'Noto Sans TC', sans-serif;
+    }
+
+    /* 手繪紙感卡片、微不規則圓角與硬邊位移陰影 */
+    .sketch-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-sketch);
+      border-radius: 18px 22px 17px 24px / 22px 17px 24px 18px;
+      box-shadow: var(--shadow-hard);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.2s ease;
+    }
+
+    .sketch-card-flat {
+      background: var(--bg-card);
+      border: 1.8px solid var(--border-sketch);
+      border-radius: 15px 19px 16px 21px / 19px 15px 21px 16px;
+      box-shadow: var(--shadow-hard-sm);
+    }
+
+    .sketch-btn {
+      border: 1.8px solid var(--border-sketch);
+      border-radius: 12px 15px 11px 14px / 14px 11px 15px 12px;
+      box-shadow: var(--shadow-hard-sm);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .sketch-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: var(--shadow-hard);
+    }
+
+    .sketch-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--border-sketch);
+    }
+
+    .sketch-input {
+      background: var(--bg-paper);
+      border: 1.8px solid var(--border-sketch);
+      border-radius: 12px 14px 13px 11px / 13px 11px 14px 12px;
+      color: var(--ink-main);
+      outline: none;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .sketch-input:focus {
+      box-shadow: 0 0 0 3px var(--accent-ink-soft);
+    }
+
+    @keyframes gentleWiggle {
+      0%, 100% { transform: rotate(-1.5deg); }
+      50% { transform: rotate(1.8deg); }
+    }
+
+    .wiggle-slow {
+      animation: gentleWiggle 4s ease-in-out infinite;
+    }
+
+    /* 科目水彩色彩識別系統 */
+    .subj-blue-dot { background-color: #3b82f6; }
+    .subj-emerald-dot { background-color: #10b981; }
+    .subj-amber-dot { background-color: #f59e0b; }
+    .subj-violet-dot { background-color: #8b5cf6; }
+
+    .subj-blue-badge {
+      background-color: rgba(59, 130, 246, 0.14);
+      color: #1d4ed8;
+      border: 1.5px solid rgba(59, 130, 246, 0.45);
+    }
+    html.dark .subj-blue-badge {
+      background-color: rgba(96, 165, 250, 0.18);
+      color: #93c5fd;
+      border-color: rgba(96, 165, 250, 0.45);
+    }
+
+    .subj-emerald-badge {
+      background-color: rgba(16, 185, 129, 0.14);
+      color: #047857;
+      border: 1.5px solid rgba(16, 185, 129, 0.45);
+    }
+    html.dark .subj-emerald-badge {
+      background-color: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .subj-amber-badge {
+      background-color: rgba(245, 158, 11, 0.16);
+      color: #b45309;
+      border: 1.5px solid rgba(245, 158, 11, 0.5);
+    }
+    html.dark .subj-amber-badge {
+      background-color: rgba(251, 191, 36, 0.18);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .subj-violet-badge {
+      background-color: rgba(139, 92, 246, 0.14);
+      color: #6d28d9;
+      border: 1.5px solid rgba(139, 92, 246, 0.45);
+    }
+    html.dark .subj-violet-badge {
+      background-color: rgba(167, 139, 250, 0.18);
+      color: #c4b5fd;
+      border-color: rgba(167, 139, 250, 0.45);
+    }
+
+    .subj-blue-fill { background-color: #3b82f6; }
+    .subj-emerald-fill { background-color: #10b981; }
+    .subj-amber-fill { background-color: #f59e0b; }
+    .subj-violet-fill { background-color: #8b5cf6; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    /**
+     * 手繪插畫 SVG 資產庫
+     */
+    const SKETCH_SVG = {
+      logo: `
+        <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 7c5-1.5 15-1.5 20 0 1 6 1 16 0 22-5 1.5-15 1.5-20 0-1-6-1-16 0-22z"/>
+          <path d="M13 13h10M13 18h8M13 23h6"/>
+          <path d="M26 5l2.5 2.5" stroke="#e06d53" stroke-width="2.6"/>
+        </svg>
+      `,
+      mascotFocus: `
+        <svg viewBox="0 0 120 88" class="w-24 h-18 mx-auto wiggle-slow" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="60" cy="75" rx="34" ry="7" fill="var(--bg-subtle)" stroke="none"/>
+          <path d="M36 47c0-15 10-25 24-25s24 10 24 25v18H36V47z" fill="var(--accent-ink-soft)"/>
+          <path d="M44 25l-5-9M76 25l5-9"/>
+          <path d="M47 44h6M67 44h6"/>
+          <path d="M55 52c2 2.5 8 2.5 10 0"/>
+          <path d="M24 31l3-4 3 4M90 21l2-3 2 3" stroke="#e06d53"/>
+        </svg>
+      `,
+      mascotBreak: `
+        <svg viewBox="0 0 120 88" class="w-24 h-18 mx-auto" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="60" cy="75" rx="32" ry="6" fill="var(--bg-subtle)" stroke="none"/>
+          <path d="M40 37h34v22c0 8-6 13-17 13s-17-5-17-13V37z" fill="rgba(16,185,129,0.16)"/>
+          <path d="M74 43h7c4 0 6 3 6 6.5s-2 6.5-6 6.5h-7"/>
+          <path d="M49 27c-2-4 2-7 0-11M59 25c-2-4 2-7 0-11M68 28c-2-3 2-6 0-9" stroke="#10b981"/>
+        </svg>
+      `,
+      emptyBox: `
+        <svg viewBox="0 0 140 94" class="w-32 h-22 mx-auto" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="70" cy="80" rx="42" ry="7" fill="var(--bg-subtle)" stroke="none"/>
+          <path d="M36 41l34-12 34 12v28l-34 12-34-12V41z" fill="var(--bg-card)"/>
+          <path d="M36 41l34 12 34-12M70 53v28"/>
+          <path d="M48 35l34-12" stroke="var(--ink-muted)"/>
+          <circle cx="106" cy="23" r="3" fill="#e06d53" stroke="none"/>
+          <path d="M26 23l2 4 4 2-4 2-2 4-2-4-4-2 4-2 2-4z" fill="#f59e0b" stroke="none"/>
+        </svg>
+      `
+    };
+
+    const STORAGE_KEYS = {
+      theme: 'sketchstudy-theme',
+      subjects: 'sketchstudy-subjects-v1',
+      tasks: 'sketchstudy-tasks-v1',
+      notes: 'sketchstudy-notes-v1',
+      activities: 'sketchstudy-activities-v1',
+      streak: 'sketchstudy-streak-v1'
+    };
+
+    const INITIAL_SUBJECTS = [
+      { id: 'sub-web', name: '網頁互動設計', color: 'blue', weeklyGoalHours: 10, loggedHoursThisWeek: 6.5 },
+      { id: 'sub-research', name: '設計研究', color: 'emerald', weeklyGoalHours: 8, loggedHoursThisWeek: 5.0 },
+      { id: 'sub-english', name: '英文檢定', color: 'amber', weeklyGoalHours: 6, loggedHoursThisWeek: 3.5 }
+    ];
+
+    const INITIAL_TASKS = [
+      {
+        id: 't-1',
+        subjectId: 'sub-web',
+        title: '完成手繪邊框卡片與響應式側邊欄版型',
+        completed: true,
+        dueDate: '2026-12-09',
+        priority: 'high'
+      },
+      {
+        id: 't-2',
+        subjectId: 'sub-web',
+        title: '測試深淺模式切換與卡片色彩對比度',
+        completed: false,
+        dueDate: '2026-12-10',
+        priority: 'medium'
+      },
+      {
+        id: 't-3',
+        subjectId: 'sub-research',
+        title: '整理傳統建築色彩文獻與地域色票筆記',
+        completed: false,
+        dueDate: '2026-12-09',
+        priority: 'high'
+      },
+      {
+        id: 't-4',
+        subjectId: 'sub-english',
+        title: '練習閱讀測驗同義字替換與段落摘要',
+        completed: false,
+        dueDate: '2026-12-12',
+        priority: 'low'
+      }
+    ];
+
+    const INITIAL_NOTES = [
+      {
+        id: 'n-1',
+        subjectId: 'sub-web',
+        title: '手繪插畫風 UI 設計筆記：線條與紙感留白',
+        summary: '結合暖米底色、墨色描邊與微位移陰影，營造紙本筆記本的溫度與清晰層級。',
+        content: '在手繪插畫風介面中，避免過多高飽和霓虹色。以暖紙底色搭配炭筆墨線，利用微幅不規則圓角與 2px～3px 位移陰影建立卡片層次；深色模式則轉為深夜墨灰與柔和粉彩描邊，維持長時間閱讀的舒適度。',
+        tags: ['UI設計', '手繪風格', 'CSS'],
+        updatedAt: '2026-12-09'
+      },
+      {
+        id: 'n-2',
+        subjectId: 'sub-research',
+        title: '田野調查與色彩意象編碼方法整理',
+        summary: '紀錄訪談提問結構與色彩分類維度，方便後續進行主題歸納與視覺呈現。',
+        content: '訪談前先確認受訪者對空間氛圍的直覺形容詞，再對照實際場域的材質、光影與歷史背景進行交叉比對。將零散觀察拆解為「色相印象」、「明度感受」與「文化脈絡」三層標籤，有助於快速檢索。',
+        tags: ['研究方法', '色彩意象', '質性研究'],
+        updatedAt: '2026-12-08'
+      },
+      {
+        id: 'n-3',
+        subjectId: 'sub-english',
+        title: '長難句結構拆解與高頻轉折詞彙',
+        summary: '掌握轉折與因果連接詞後的重點句型，提升閱讀速度與作答準確度。',
+        content: '遇到長句時先抓出主詞與主要動詞，再辨識插入語與子句修飾範圍。轉折詞如 nevertheless、whereas 通常引出與前文不同的觀點或限制條件，是解題時的關鍵線索。',
+        tags: ['閱讀技巧', '文法句型'],
+        updatedAt: '2026-12-07'
+      }
+    ];
+
+    const INITIAL_ACTIVITIES = [
+      {
+        id: 'a-1',
+        subjectId: 'sub-web',
+        text: '完成任務「完成手繪邊框卡片與響應式側邊欄版型」',
+        time: '今天 11:20'
+      },
+      {
+        id: 'a-2',
+        subjectId: 'sub-research',
+        text: '完成 1 輪 25 分鐘專注番茄鐘（+0.42 小時）',
+        time: '今天 10:05'
+      },
+      {
+        id: 'a-3',
+        subjectId: 'sub-web',
+        text: '更新筆記「手繪插畫風 UI 設計筆記：線條與紙感留白」',
+        time: '昨天 19:40'
+      }
+    ];
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        console.error('localStorage 儲存失敗:', e);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const state = {
+      activeNav: 'overview', // 'overview' | 'tasks' | 'notes'
+      selectedSubjectId: 'all',
+      globalSearch: '',
+      taskStatusFilter: 'all', // 'all' | 'active' | 'completed'
+      noteTagFilter: 'all',
+      theme: localStorage.getItem(STORAGE_KEYS.theme) || 'system',
+      mobileDrawerOpen: false,
+
+      subjects: loadJSON(STORAGE_KEYS.subjects, INITIAL_SUBJECTS),
+      tasks: loadJSON(STORAGE_KEYS.tasks, INITIAL_TASKS),
+      notes: loadJSON(STORAGE_KEYS.notes, INITIAL_NOTES),
+      activities: loadJSON(STORAGE_KEYS.activities, INITIAL_ACTIVITIES),
+      streakDays: loadJSON(STORAGE_KEYS.streak, 7),
+
+      taskModal: {
+        open: false,
+        editingId: null,
+        title: '',
+        subjectId: 'sub-web',
+        dueDate: '2026-12-09',
+        priority: 'medium'
+      },
+
+      noteCreateModalOpen: false,
+      activeNoteId: null,
+
+      pomodoro: {
+        mode: 'focus', // 'focus' | 'break'
+        secondsLeft: 25 * 60,
+        isRunning: false,
+        completedRounds: 0,
+        finishedNotice: ''
+      }
+    };
+
+    let pomodoroInterval = null;
+
+    function applyTheme(theme) {
+      state.theme = theme;
+      localStorage.setItem(STORAGE_KEYS.theme, theme);
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
+      document.documentElement.classList.toggle('dark', isDark);
+      render();
+    }
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (state.theme === 'system') applyTheme('system');
+    });
+
+    function getSubjectById(id) {
+      return state.subjects.find((s) => s.id === id);
+    }
+
+    function addActivity(subjectId, text) {
+      const now = new Date();
+      const timeLabel = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      state.activities.unshift({
+        id: 'act-' + Date.now(),
+        subjectId,
+        text,
+        time: timeLabel
+      });
+      state.activities = state.activities.slice(0, 15);
+      saveJSON(STORAGE_KEYS.activities, state.activities);
+    }
+
+    function formatClock(sec) {
+      const s = Math.max(0, sec);
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      return `${mm}:${ss}`;
+    }
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch {}
+    }
+
+    function startPomodoroInterval() {
+      if (pomodoroInterval) clearInterval(pomodoroInterval);
+      pomodoroInterval = setInterval(() => {
+        if (!state.pomodoro.isRunning) return;
+        if (state.pomodoro.secondsLeft > 1) {
+          state.pomodoro.secondsLeft -= 1;
+          renderTimerOnly();
+        } else {
+          clearInterval(pomodoroInterval);
+          pomodoroInterval = null;
+          state.pomodoro.secondsLeft = 0;
+          state.pomodoro.isRunning = false;
+          playChime();
+
+          if (state.pomodoro.mode === 'focus') {
+            state.pomodoro.completedRounds += 1;
+            const targetSubId =
+              state.selectedSubjectId !== 'all'
+                ? state.selectedSubjectId
+                : state.subjects[0]?.id || 'sub-web';
+            const sub = getSubjectById(targetSubId);
+            const addedHours = Number((25 / 60).toFixed(2));
+            if (sub) {
+              sub.loggedHoursThisWeek = Number((sub.loggedHoursThisWeek + addedHours).toFixed(2));
+              saveJSON(STORAGE_KEYS.subjects, state.subjects);
+              addActivity(targetSubId, `完成 25 分鐘專注番茄鐘（${sub.name} +${addedHours} 小時）`);
+            }
+            state.pomodoro.finishedNotice = `太棒了！完成 25 分鐘專注，已為「${sub ? sub.name : '科目'}」累加 ${addedHours} 小時。`;
+          } else {
+            state.pomodoro.finishedNotice = '短休息結束囉！準備開始下一輪專注吧。';
+          }
+          render();
+        }
+      }, 1000);
+    }
+
+    function renderTimerOnly() {
+      const clockEl = document.getElementById('pomo-clock');
+      const barEl = document.getElementById('pomo-progress-bar');
+      const pctEl = document.getElementById('pomo-progress-pct');
+      if (!clockEl) return;
+      const total = state.pomodoro.mode === 'focus' ? 25 * 60 : 5 * 60;
+      const pct = Math.min(100, Math.max(0, Math.round(((total - state.pomodoro.secondsLeft) / total) * 100)));
+      clockEl.textContent = formatClock(state.pomodoro.secondsLeft);
+      if (barEl) barEl.style.width = `${pct}%`;
+      if (pctEl) pctEl.textContent = `${pct}%`;
+    }
+
+    window.actions = {
+      setNav(nav) {
+        state.activeNav = nav;
+        state.mobileDrawerOpen = false;
+        render();
+      },
+      setMobileDrawer(open) {
+        state.mobileDrawerOpen = open;
+        render();
+      },
+      setSubject(subId) {
+        state.selectedSubjectId = subId;
+        state.mobileDrawerOpen = false;
+        render();
+      },
+      setGlobalSearch(val) {
+        state.globalSearch = val;
+        render();
+        // 保持輸入框焦點與游標位置
+        const activeInput = document.querySelector('[data-search-focus="true"]');
+        if (activeInput) {
+          activeInput.focus();
+          const len = activeInput.value.length;
+          activeInput.setSelectionRange(len, len);
+        }
+      },
+      setTaskStatus(status) {
+        state.taskStatusFilter = status;
+        render();
+      },
+      setNoteTag(tag) {
+        state.noteTagFilter = tag;
+        render();
+      },
+      setTheme(theme) {
+        applyTheme(theme);
+      },
+      openTaskModal(taskId = null) {
+        if (taskId) {
+          const t = state.tasks.find((item) => item.id === taskId);
+          if (!t) return;
+          state.taskModal = {
+            open: true,
+            editingId: t.id,
+            title: t.title,
+            subjectId: t.subjectId,
+            dueDate: t.dueDate,
+            priority: t.priority
+          };
+        } else {
+          state.taskModal = {
+            open: true,
+            editingId: null,
+            title: '',
+            subjectId: state.selectedSubjectId !== 'all' ? state.selectedSubjectId : (state.subjects[0]?.id || 'sub-web'),
+            dueDate: '2026-12-09',
+            priority: 'medium'
+          };
+        }
+        render();
+      },
+      closeTaskModal() {
+        state.taskModal.open = false;
+        render();
+      },
+      saveTaskModal(event) {
+        event.preventDefault();
+        const titleInput = document.getElementById('modal-task-title');
+        const subInput = document.getElementById('modal-task-subject');
+        const dateInput = document.getElementById('modal-task-date');
+        const prioInput = document.getElementById('modal-task-priority');
+        const title = (titleInput?.value || '').trim();
+        if (!title) {
+          titleInput?.focus();
+          return;
+        }
+        const payload = {
+          title,
+          subjectId: subInput?.value || 'sub-web',
+          dueDate: dateInput?.value || '2026-12-09',
+          priority: prioInput?.value || 'medium'
+        };
+
+        if (state.taskModal.editingId) {
+          state.tasks = state.tasks.map((t) =>
+            t.id === state.taskModal.editingId ? { ...t, ...payload } : t
+          );
+        } else {
+          state.tasks.unshift({
+            id: 't-' + Date.now(),
+            completed: false,
+            ...payload
+          });
+        }
+        saveJSON(STORAGE_KEYS.tasks, state.tasks);
+        state.taskModal.open = false;
+        render();
+      },
+      toggleTask(taskId) {
+        let completedNow = false;
+        let targetTask = null;
+        state.tasks = state.tasks.map((t) => {
+          if (t.id === taskId) {
+            completedNow = !t.completed;
+            targetTask = { ...t, completed: completedNow };
+            return targetTask;
+          }
+          return t;
+        });
+        saveJSON(STORAGE_KEYS.tasks, state.tasks);
+        if (completedNow && targetTask) {
+          addActivity(targetTask.subjectId, `完成任務「${targetTask.title}」`);
+        }
+        render();
+      },
+      deleteTask(taskId) {
+        state.tasks = state.tasks.filter((t) => t.id !== taskId);
+        saveJSON(STORAGE_KEYS.tasks, state.tasks);
+        render();
+      },
+      resetTaskFilters() {
+        state.selectedSubjectId = 'all';
+        state.taskStatusFilter = 'all';
+        state.globalSearch = '';
+        render();
+      },
+      openNoteModal(noteId) {
+        state.activeNoteId = noteId;
+        render();
+      },
+      closeNoteModal() {
+        state.activeNoteId = null;
+        render();
+      },
+      openCreateNoteModal() {
+        state.noteCreateModalOpen = true;
+        render();
+      },
+      closeCreateNoteModal() {
+        state.noteCreateModalOpen = false;
+        render();
+      },
+      saveNewNote(event) {
+        event.preventDefault();
+        const title = (document.getElementById('new-note-title')?.value || '').trim();
+        const subjectId = document.getElementById('new-note-subject')?.value || 'sub-web';
+        const tagsRaw = document.getElementById('new-note-tags')?.value || '';
+        const content = (document.getElementById('new-note-content')?.value || '').trim();
+        if (!title || !content) return;
+
+        const tags = tagsRaw
+          .split(/[,，\s]+/)
+          .map((t) => t.replace(/^#/, '').trim())
+          .filter(Boolean);
+
+        const summary = content.length > 52 ? content.slice(0, 52) + '...' : content;
+        const today = '2026-12-09';
+
+        state.notes.unshift({
+          id: 'n-' + Date.now(),
+          subjectId,
+          title,
+          summary,
+          content,
+          tags: tags.length ? tags : ['學習筆記'],
+          updatedAt: today
+        });
+        saveJSON(STORAGE_KEYS.notes, state.notes);
+        addActivity(subjectId, `新增筆記「${title}」`);
+        state.noteCreateModalOpen = false;
+        render();
+      },
+      setPomoMode(mode) {
+        if (pomodoroInterval) {
+          clearInterval(pomodoroInterval);
+          pomodoroInterval = null;
+        }
+        state.pomodoro.mode = mode;
+        state.pomodoro.secondsLeft = mode === 'focus' ? 25 * 60 : 5 * 60;
+        state.pomodoro.isRunning = false;
+        state.pomodoro.finishedNotice = '';
+        render();
+      },
+      togglePomoRun() {
+        state.pomodoro.finishedNotice = '';
+        if (!state.pomodoro.isRunning && state.pomodoro.secondsLeft === 0) {
+          state.pomodoro.secondsLeft = state.pomodoro.mode === 'focus' ? 25 * 60 : 5 * 60;
+        }
+        state.pomodoro.isRunning = !state.pomodoro.isRunning;
+        if (state.pomodoro.isRunning) {
+          startPomodoroInterval();
+        } else if (pomodoroInterval) {
+          clearInterval(pomodoroInterval);
+          pomodoroInterval = null;
+        }
+        render();
+      },
+      resetPomo() {
+        if (pomodoroInterval) {
+          clearInterval(pomodoroInterval);
+          pomodoroInterval = null;
+        }
+        state.pomodoro.isRunning = false;
+        state.pomodoro.secondsLeft = state.pomodoro.mode === 'focus' ? 25 * 60 : 5 * 60;
+        state.pomodoro.finishedNotice = '';
+        render();
+      }
+    };
+
+    function renderSubjectSwitcher() {
+      const allCount = state.tasks.length;
+      const activeSub = state.selectedSubjectId === 'all' ? null : getSubjectById(state.selectedSubjectId);
+
+      const tabsHtml = [
+        `<button onclick="actions.setSubject('all')" class="sketch-btn px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 ${
+          state.selectedSubjectId === 'all'
+            ? 'bg-[var(--ink-main)] text-[var(--ink-inverse)]'
+            : 'bg-[var(--bg-muted)] text-[var(--ink-main)]'
+        }">
+          <span>全部科目</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[11px] bg-black/10 dark:bg-white/15">${allCount}</span>
+        </button>`,
+        ...state.subjects.map((sub) => {
+          const count = state.tasks.filter((t) => t.subjectId === sub.id).length;
+          const isSelected = state.selectedSubjectId === sub.id;
+          return `
+            <button onclick="actions.setSubject('${sub.id}')" class="sketch-btn px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 ${
+              isSelected
+                ? 'bg-[var(--ink-main)] text-[var(--ink-inverse)]'
+                : 'bg-[var(--bg-card)] text-[var(--ink-main)]'
+            }">
+              <span class="w-2.5 h-2.5 rounded-full subj-${sub.color}-dot border border-black/25"></span>
+              <span>${escapeHtml(sub.name)}</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[11px] subj-${sub.color}-badge">${count}</span>
+            </button>
+          `;
+        })
+      ].join('');
+
+      return `
+        <div class="sketch-card-flat p-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            ${tabsHtml}
+          </div>
+          <div class="flex items-center gap-2">
+            ${
+              activeSub
+                ? `<span class="px-3 py-1 rounded-full text-xs font-medium subj-${activeSub.color}-badge inline-flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full subj-${activeSub.color}-dot"></span>
+                    目前檢視：${escapeHtml(activeSub.name)}
+                   </span>`
+                : `<span class="px-3 py-1 rounded-full text-xs bg-[var(--bg-muted)] text-[var(--ink-muted)] border border-[var(--border-soft)]">
+                    全科目總覽模式
+                   </span>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOverviewView() {
+      const filteredSubjects =
+        state.selectedSubjectId === 'all'
+          ? state.subjects
+          : state.subjects.filter((s) => s.id === state.selectedSubjectId);
+
+      const filteredTasks =
+        state.selectedSubjectId === 'all'
+          ? state.tasks
+          : state.tasks.filter((t) => t.subjectId === state.selectedSubjectId);
+
+      const filteredActivities =
+        state.selectedSubjectId === 'all'
+          ? state.activities
+          : state.activities.filter((a) => a.subjectId === state.selectedSubjectId);
+
+      const todayPending = filteredTasks.filter((t) => !t.completed && t.dueDate <= '2026-12-09').length;
+      const loggedHours = filteredSubjects.reduce((sum, s) => sum + s.loggedHoursThisWeek, 0);
+      const goalHours = filteredSubjects.reduce((sum, s) => sum + s.weeklyGoalHours, 0);
+
+      const completedTasks = filteredTasks.filter((t) => t.completed).length;
+      const taskRate = filteredTasks.length > 0 ? (completedTasks / filteredTasks.length) * 100 : 0;
+      const hourRate = goalHours > 0 ? Math.min(100, (loggedHours / goalHours) * 100) : 0;
+      const overallRate = Math.round(taskRate * 0.5 + hourRate * 0.5);
+
+      const priorityLabel = {
+        high: { text: '高優先', cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40' },
+        medium: { text: '中優先', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40' },
+        low: { text: '低優先', cls: 'bg-[var(--bg-muted)] text-[var(--ink-muted)] border-[var(--border-soft)]' }
+      };
+
+      const taskSummaryHtml = filteredTasks.length
+        ? filteredTasks.slice(0, 4).map((t) => {
+            const sub = getSubjectById(t.subjectId);
+            const p = priorityLabel[t.priority] || priorityLabel.medium;
+            return `
+              <div class="flex items-center justify-between gap-2 py-2.5 border-b border-dashed border-[var(--border-soft)] last:border-none">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="actions.toggleTask('${t.id}')"
+                    class="mt-1 w-4 h-4 accent-[var(--accent-ink)] cursor-pointer" />
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium truncate ${t.completed ? 'line-through text-[var(--ink-soft)]' : ''}">${escapeHtml(t.title)}</p>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                      ${sub ? `<span class="px-2 py-0.5 rounded-full text-[11px] subj-${sub.color}-badge">${escapeHtml(sub.name)}</span>` : ''}
+                      <span class="text-[11px] text-[var(--ink-soft)]">截止 ${escapeHtml(t.dueDate)}</span>
+                    </div>
+                  </div>
+                </div>
+                <span class="shrink-0 px-2 py-0.5 rounded-full text-[11px] border ${p.cls}">${p.text}</span>
+              </div>
+            `;
+          }).join('')
+        : `<div class="py-6 text-center text-sm text-[var(--ink-muted)]">此科目目前沒有任務</div>`;
+
+      const subjectProgressHtml = filteredSubjects.map((s) => {
+        const pct = s.weeklyGoalHours > 0 ? Math.min(100, Math.round((s.loggedHoursThisWeek / s.weeklyGoalHours) * 100)) : 0;
+        const subTasks = state.tasks.filter((t) => t.subjectId === s.id);
+        const subDone = subTasks.filter((t) => t.completed).length;
+        return `
+          <div class="p-3 rounded-xl bg-[var(--bg-muted)]/70 border border-[var(--border-soft)] space-y-2">
+            <div class="flex items-center justify-between text-sm font-medium">
+              <span class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full subj-${s.color}-dot"></span>
+                ${escapeHtml(s.name)}
+              </span>
+              <span class="font-hand text-base font-bold">${pct}%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-[var(--bg-card)] border border-[var(--border-sketch)] overflow-hidden">
+              <div class="h-full subj-${s.color}-fill transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-[var(--ink-muted)]">
+              <span>時數 ${s.loggedHoursThisWeek} / ${s.weeklyGoalHours} hr</span>
+              <span>任務 ${subDone} / ${subTasks.length} 完成</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const activityHtml = filteredActivities.length
+        ? filteredActivities.slice(0, 5).map((act) => {
+            const sub = getSubjectById(act.subjectId);
+            return `
+              <li class="flex items-center justify-between gap-2 py-2 border-b border-dashed border-[var(--border-soft)] last:border-none text-sm">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2 h-2 rounded-full shrink-0 ${sub ? `subj-${sub.color}-dot` : 'bg-[var(--accent-ink)]'}"></span>
+                  <span class="truncate">${escapeHtml(act.text)}</span>
+                </div>
+                <span class="text-xs text-[var(--ink-soft)] shrink-0">${escapeHtml(act.time)}</span>
+              </li>
+            `;
+          }).join('')
+        : `<p class="py-6 text-center text-sm text-[var(--ink-muted)]">尚無相關學習紀錄</p>`;
+
+      return `
+        <div class="space-y-6">
+          ${renderSubjectSwitcher()}
+
+          <!-- 4 張 KPI 統計卡片 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="sketch-card p-4">
+              <p class="text-xs text-[var(--ink-muted)]">今日待完成任務數</p>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="font-hand text-4xl font-bold">${todayPending}</span>
+                <span class="text-xs text-[var(--ink-soft)]">已完成 ${completedTasks}/${filteredTasks.length}</span>
+              </div>
+              <p class="mt-1.5 text-[11px] text-[var(--ink-muted)]">✏️ 保持每日小步前進</p>
+            </div>
+
+            <div class="sketch-card p-4">
+              <p class="text-xs text-[var(--ink-muted)]">本週累計專注時數</p>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="font-hand text-4xl font-bold">${loggedHours.toFixed(1)}<span class="text-lg ml-1">hr</span></span>
+                <span class="text-xs text-[var(--ink-soft)]">目標 ${goalHours.toFixed(1)} hr</span>
+              </div>
+              <p class="mt-1.5 text-[11px] text-[var(--ink-muted)]">⏱️ 番茄鐘完成自動累計</p>
+            </div>
+
+            <div class="sketch-card p-4">
+              <p class="text-xs text-[var(--ink-muted)]">整體目標完成率</p>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="font-hand text-4xl font-bold">${overallRate}%</span>
+                <span class="text-xs text-[var(--ink-soft)]">綜合進度</span>
+              </div>
+              <div class="mt-2.5 w-full h-2.5 rounded-full bg-[var(--bg-muted)] border border-[var(--border-sketch)] overflow-hidden">
+                <div class="h-full bg-[var(--accent-ink)] transition-all duration-300" style="width:${overallRate}%"></div>
+              </div>
+            </div>
+
+            <div class="sketch-card p-4">
+              <p class="text-xs text-[var(--ink-muted)]">連續學習天數</p>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="font-hand text-4xl font-bold">${state.streakDays}<span class="text-lg ml-1">天</span></span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40">連續打卡</span>
+              </div>
+              <p class="mt-1.5 text-[11px] text-[var(--ink-muted)]">🌱 手帳火苗持續亮起</p>
+            </div>
+          </div>
+
+          <!-- 左側任務摘要與目標進度 + 右側番茄鐘與最近活動 -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 space-y-5">
+              <div class="sketch-card p-5">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <h2 class="text-base font-bold">任務摘要</h2>
+                    <p class="text-xs text-[var(--ink-muted)]">勾選即可更新完成狀態與儀表板統計</p>
+                  </div>
+                  <button onclick="actions.setNav('tasks')" class="text-xs font-medium underline underline-offset-4 hover:text-[var(--accent-ink)]">
+                    前往任務清單 →
+                  </button>
+                </div>
+                ${taskSummaryHtml}
+              </div>
+
+              <div class="sketch-card p-5">
+                <h2 class="text-base font-bold mb-1">科目學習目標進度</h2>
+                <p class="text-xs text-[var(--ink-muted)] mb-3">依據每週目標時數計算達成百分比</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${subjectProgressHtml}
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-5">
+              ${renderPomodoroCard()}
+
+              <div class="sketch-card p-5">
+                <h2 class="text-base font-bold mb-3">最近活動紀錄</h2>
+                <ul class="space-y-1">
+                  ${activityHtml}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTasksView() {
+      const q = state.globalSearch.trim().toLowerCase();
+      const subjectScoped = state.tasks.filter((t) => {
+        const matchSub = state.selectedSubjectId === 'all' || t.subjectId === state.selectedSubjectId;
+        const matchQ = !q || t.title.toLowerCase().includes(q);
+        return matchSub && matchQ;
+      });
+
+      const list = subjectScoped.filter((t) => {
+        if (state.taskStatusFilter === 'active') return !t.completed;
+        if (state.taskStatusFilter === 'completed') return t.completed;
+        return true;
+      });
+
+      const total = subjectScoped.length;
+      const done = subjectScoped.filter((t) => t.completed).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      const priorityBadge = {
+        high: { text: '高優先級', cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40' },
+        medium: { text: '中優先級', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40' },
+        low: { text: '低優先級', cls: 'bg-[var(--bg-muted)] text-[var(--ink-muted)] border-[var(--border-soft)]' }
+      };
+
+      const rowsHtml = list.length
+        ? list.map((t) => {
+            const sub = getSubjectById(t.subjectId);
+            const p = priorityBadge[t.priority] || priorityBadge.medium;
+            return `
+              <div class="sketch-card-flat p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${t.completed ? 'opacity-75' : ''}">
+                <div class="flex items-start sm:items-center gap-3 min-w-0">
+                  <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="actions.toggleTask('${t.id}')"
+                    class="mt-1 sm:mt-0 w-4 h-4 accent-[var(--accent-ink)] cursor-pointer shrink-0" />
+                  <div class="min-w-0 space-y-1.5">
+                    <p class="text-sm font-semibold break-words ${t.completed ? 'line-through text-[var(--ink-soft)]' : ''}">
+                      ${escapeHtml(t.title)}
+                    </p>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                      ${sub ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium subj-${sub.color}-badge inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full subj-${sub.color}-dot"></span>${escapeHtml(sub.name)}
+                      </span>` : ''}
+                      <span class="px-2 py-0.5 rounded-full text-[11px] border ${p.cls}">${p.text}</span>
+                      <span class="text-[11px] text-[var(--ink-muted)]">📅 截止：${escapeHtml(t.dueDate)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                  <button onclick="actions.openTaskModal('${t.id}')" class="sketch-btn px-2.5 py-1 text-xs bg-[var(--bg-muted)]">編輯</button>
+                  <button onclick="actions.deleteTask('${t.id}')" class="sketch-btn px-2.5 py-1 text-xs bg-rose-500/15 text-rose-700 dark:text-rose-300">刪除</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : `
+          <div class="sketch-card p-8 text-center space-y-2">
+            ${SKETCH_SVG.emptyBox}
+            <h3 class="text-base font-bold">目前沒有符合條件的任務</h3>
+            <p class="text-xs text-[var(--ink-muted)]">換個科目或狀態篩選，或是直接新增一筆學習任務吧！</p>
+            <div class="pt-2 flex justify-center gap-2">
+              <button onclick="actions.resetTaskFilters()" class="sketch-btn px-3 py-1.5 text-xs bg-[var(--bg-muted)]">重設篩選</button>
+              <button onclick="actions.openTaskModal()" class="sketch-btn px-3 py-1.5 text-xs bg-[var(--accent-ink)] text-white">+ 新增任務</button>
+            </div>
+          </div>
+        `;
+
+      return `
+        <div class="space-y-5">
+          <div class="sketch-card p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold">目標任務完成進度</h2>
+                <p class="text-xs text-[var(--ink-muted)]">已完成 ${done} / ${total} 項任務（${pct}%）</p>
+              </div>
+              <button onclick="actions.openTaskModal()" class="sketch-btn px-4 py-2 text-xs font-semibold bg-[var(--accent-ink)] text-white self-start sm:self-auto">
+                + 新增任務
+              </button>
+            </div>
+            <div class="w-full h-3 rounded-full bg-[var(--bg-muted)] border-2 border-[var(--border-sketch)] overflow-hidden">
+              <div class="h-full bg-emerald-500 transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+
+          <div class="sketch-card-flat p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <select onchange="actions.setSubject(this.value)" class="sketch-input px-3 py-1.5 text-xs font-medium">
+                <option value="all" ${state.selectedSubjectId === 'all' ? 'selected' : ''}>全部科目</option>
+                ${state.subjects.map((s) => `<option value="${s.id}" ${state.selectedSubjectId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+              <button onclick="actions.resetTaskFilters()" class="sketch-btn px-2.5 py-1.5 text-xs bg-[var(--bg-muted)]">重設</button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              ${[
+                { id: 'all', label: '全部' },
+                { id: 'active', label: '進行中' },
+                { id: 'completed', label: '已完成' }
+              ].map((st) => `
+                <button onclick="actions.setTaskStatus('${st.id}')" class="sketch-btn px-3 py-1.5 text-xs font-medium ${
+                  state.taskStatusFilter === st.id
+                    ? 'bg-[var(--ink-main)] text-[var(--ink-inverse)]'
+                    : 'bg-[var(--bg-card)]'
+                }">${st.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            ${rowsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPomodoroCard() {
+      const { mode, secondsLeft, isRunning, completedRounds, finishedNotice } = state.pomodoro;
+      const total = mode === 'focus' ? 25 * 60 : 5 * 60;
+      const pct = Math.min(100, Math.max(0, Math.round(((total - secondsLeft) / total) * 100)));
+
+      return `
+        <div class="sketch-card p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold">番茄鐘計時器</h2>
+              <p class="text-xs text-[var(--ink-muted)]">${mode === 'focus' ? '專注 25 分鐘，完成自動計入時數' : '短休息 05 分鐘，讓眼睛放鬆一下'}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-[var(--bg-muted)] border border-[var(--border-soft)]">
+              已完成 ${completedRounds} 輪
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="actions.setPomoMode('focus')" class="sketch-btn py-1.5 text-xs font-semibold ${
+              mode === 'focus' ? 'bg-[var(--accent-ink)] text-white' : 'bg-[var(--bg-muted)]'
+            }">
+              專注模式 (25:00)
+            </button>
+            <button onclick="actions.setPomoMode('break')" class="sketch-btn py-1.5 text-xs font-semibold ${
+              mode === 'break' ? 'bg-emerald-600 text-white' : 'bg-[var(--bg-muted)]'
+            }">
+              短休息 (05:00)
+            </button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-[var(--bg-muted)]/65 border border-[var(--border-soft)] text-center space-y-2">
+            ${mode === 'focus' ? SKETCH_SVG.mascotFocus : SKETCH_SVG.mascotBreak}
+            <div id="pomo-clock" class="font-hand text-5xl sm:text-6xl font-bold tracking-wider">
+              ${formatClock(secondsLeft)}
+            </div>
+            <div class="pt-1 space-y-1">
+              <div class="w-full h-2.5 rounded-full bg-[var(--bg-card)] border border-[var(--border-sketch)] overflow-hidden">
+                <div id="pomo-progress-bar" class="h-full ${mode === 'focus' ? 'bg-[var(--accent-ink)]' : 'bg-emerald-500'} transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-[var(--ink-muted)]">
+                <span>${isRunning ? '計時進行中...' : '已暫停'}</span>
+                <span id="pomo-progress-pct">${pct}%</span>
+              </div>
+            </div>
+          </div>
+
+          ${
+            finishedNotice
+              ? `<div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/45 text-xs font-medium text-emerald-800 dark:text-emerald-200">
+                  ✨ ${escapeHtml(finishedNotice)}
+                 </div>`
+              : ''
+          }
+
+          <div class="flex items-center gap-2.5">
+            <button onclick="actions.togglePomoRun()" class="sketch-btn flex-1 py-2 text-sm font-semibold bg-[var(--ink-main)] text-[var(--ink-inverse)]">
+              ${isRunning ? '⏸ 暫停' : '▶ 開始'}
+            </button>
+            <button onclick="actions.resetPomo()" class="sketch-btn px-4 py-2 text-sm font-medium bg-[var(--bg-card)]">
+              ↺ 重設
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNotesView() {
+      const allTags = Array.from(new Set(state.notes.flatMap((n) => n.tags)));
+      const q = state.globalSearch.trim().toLowerCase();
+
+      const matchedNotes = state.notes.filter((n) => {
+        const matchSub = state.selectedSubjectId === 'all' || n.subjectId === state.selectedSubjectId;
+        const matchTag = state.noteTagFilter === 'all' || n.tags.includes(state.noteTagFilter);
+        const matchKw =
+          !q ||
+          n.title.toLowerCase().includes(q) ||
+          n.content.toLowerCase().includes(q) ||
+          n.summary.toLowerCase().includes(q);
+        return matchSub && matchTag && matchKw;
+      });
+
+      const tagButtonsHtml = [
+        `<button onclick="actions.setNoteTag('all')" class="sketch-btn px-2.5 py-1 text-xs ${
+          state.noteTagFilter === 'all' ? 'bg-[var(--ink-main)] text-[var(--ink-inverse)]' : 'bg-[var(--bg-muted)]'
+        }">全部標籤</button>`,
+        ...allTags.map((tag) => `
+          <button onclick="actions.setNoteTag('${escapeHtml(tag)}')" class="sketch-btn px-2.5 py-1 text-xs ${
+            state.noteTagFilter === tag ? 'bg-[var(--accent-ink)] text-white' : 'bg-[var(--bg-card)]'
+          }">#${escapeHtml(tag)}</button>
+        `)
+      ].join('');
+
+      const noteCardsHtml = matchedNotes.length
+        ? matchedNotes.map((n) => {
+            const sub = getSubjectById(n.subjectId);
+            return `
+              <article onclick="actions.openNoteModal('${n.id}')" class="sketch-card p-5 cursor-pointer hover:-translate-y-0.5 flex flex-col justify-between gap-3">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    ${sub ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium subj-${sub.color}-badge">${escapeHtml(sub.name)}</span>` : '<span></span>'}
+                    <span class="text-xs text-[var(--ink-soft)]">🗓️ ${escapeHtml(n.updatedAt)}</span>
+                  </div>
+                  <h3 class="text-base font-bold leading-snug">${escapeHtml(n.title)}</h3>
+                  <p class="text-xs text-[var(--ink-muted)] leading-relaxed">${escapeHtml(n.summary)}</p>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dashed border-[var(--border-soft)]">
+                  <div class="flex flex-wrap gap-1.5">
+                    ${n.tags.map((tag) => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-[var(--bg-muted)] text-[var(--ink-muted)]">#${escapeHtml(tag)}</span>`).join('')}
+                  </div>
+                  <span class="text-xs font-medium text-[var(--accent-ink)]">閱讀全文 →</span>
+                </div>
+              </article>
+            `;
+          }).join('')
+        : `
+          <div class="col-span-full sketch-card p-8 text-center space-y-2">
+            ${SKETCH_SVG.emptyBox}
+            <h3 class="text-base font-bold">找不到符合條件的學習筆記</h3>
+            <p class="text-xs text-[var(--ink-muted)]">試著調整關鍵字、標籤或科目篩選條件，或新增一則筆記吧！</p>
+          </div>
+        `;
+
+      return `
+        <div class="space-y-5">
+          <div class="sketch-card p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="relative flex-1">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] pointer-events-none">🔍</span>
+                <input
+                  type="search"
+                  data-search-focus="true"
+                  value="${escapeHtml(state.globalSearch)}"
+                  oninput="actions.setGlobalSearch(this.value)"
+                  placeholder="即時搜尋筆記標題或內容關鍵字..."
+                  class="sketch-input w-full pl-10 pr-4 py-2 text-sm"
+                />
+              </div>
+              <button onclick="actions.openCreateNoteModal()" class="sketch-btn px-4 py-2 text-xs font-semibold bg-[var(--accent-ink)] text-white shrink-0">
+                + 新增筆記
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-[var(--ink-muted)] mr-1">標籤篩選：</span>
+              ${tagButtonsHtml}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-[var(--ink-muted)]">
+            <span>共找到 <strong class="text-[var(--ink-main)]">${matchedNotes.length}</strong> 篇筆記</span>
+            <span>點擊卡片可開啟完整內容</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${noteCardsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTaskModal() {
+      if (!state.taskModal.open) return '';
+      const { editingId, title, subjectId, dueDate, priority } = state.taskModal;
+      return `
+        <div class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onclick="if(event.target===this)actions.closeTaskModal()">
+          <div class="sketch-card w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold">${editingId ? '編輯學習任務' : '新增學習任務'}</h3>
+              <button onclick="actions.closeTaskModal()" class="sketch-btn px-2.5 py-1 text-xs bg-[var(--bg-muted)]">✕</button>
+            </div>
+            <form onsubmit="actions.saveTaskModal(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-medium mb-1">任務名稱</label>
+                <input id="modal-task-title" type="text" value="${escapeHtml(title)}" required placeholder="例如：完成 UI 元件互動測試"
+                  class="sketch-input w-full px-3 py-2 text-sm" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium mb-1">所屬科目</label>
+                  <select id="modal-task-subject" class="sketch-input w-full px-3 py-2 text-sm">
+                    ${state.subjects.map((s) => `<option value="${s.id}" ${s.id === subjectId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1">優先級</label>
+                  <select id="modal-task-priority" class="sketch-input w-full px-3 py-2 text-sm">
+                    <option value="high" ${priority === 'high' ? 'selected' : ''}>高</option>
+                    <option value="medium" ${priority === 'medium' ? 'selected' : ''}>中</option>
+                    <option value="low" ${priority === 'low' ? 'selected' : ''}>低</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">截止日期</label>
+                <input id="modal-task-date" type="date" value="${escapeHtml(dueDate)}" required
+                  class="sketch-input w-full px-3 py-2 text-sm" />
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="actions.closeTaskModal()" class="sketch-btn px-4 py-2 text-xs bg-[var(--bg-muted)]">取消</button>
+                <button type="submit" class="sketch-btn px-4 py-2 text-xs font-semibold bg-[var(--accent-ink)] text-white">儲存任務</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCreateNoteModal() {
+      if (!state.noteCreateModalOpen) return '';
+      const defaultSub = state.selectedSubjectId !== 'all' ? state.selectedSubjectId : (state.subjects[0]?.id || 'sub-web');
+      return `
+        <div class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onclick="if(event.target===this)actions.closeCreateNoteModal()">
+          <div class="sketch-card w-full max-w-lg p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold">新增學習筆記</h3>
+              <button onclick="actions.closeCreateNoteModal()" class="sketch-btn px-2.5 py-1 text-xs bg-[var(--bg-muted)]">✕</button>
+            </div>
+            <form onsubmit="actions.saveNewNote(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-medium mb-1">筆記標題</label>
+                <input id="new-note-title" type="text" required placeholder="例如：色彩心理學重點整理"
+                  class="sketch-input w-full px-3 py-2 text-sm" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium mb-1">所屬科目</label>
+                  <select id="new-note-subject" class="sketch-input w-full px-3 py-2 text-sm">
+                    ${state.subjects.map((s) => `<option value="${s.id}" ${s.id === defaultSub ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1">標籤（以逗號或空白分隔）</label>
+                  <input id="new-note-tags" type="text" placeholder="UI設計, 重點整理"
+                    class="sketch-input w-full px-3 py-2 text-sm" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">筆記內容</label>
+                <textarea id="new-note-content" rows="5" required placeholder="寫下你的學習心得與重點..."
+                  class="sketch-input w-full px-3 py-2 text-sm"></textarea>
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="actions.closeCreateNoteModal()" class="sketch-btn px-4 py-2 text-xs bg-[var(--bg-muted)]">取消</button>
+                <button type="submit" class="sketch-btn px-4 py-2 text-xs font-semibold bg-[var(--accent-ink)] text-white">儲存筆記</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNoteDetailModal() {
+      if (!state.activeNoteId) return '';
+      const note = state.notes.find((n) => n.id === state.activeNoteId);
+      if (!note) return '';
+      const sub = getSubjectById(note.subjectId);
+
+      return `
+        <div class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onclick="if(event.target===this)actions.closeNoteModal()">
+          <div class="sketch-card w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${sub ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-medium subj-${sub.color}-badge">${escapeHtml(sub.name)}</span>` : ''}
+                  <span class="text-xs text-[var(--ink-soft)]">更新日期：${escapeHtml(note.updatedAt)}</span>
+                </div>
+                <h3 class="text-xl font-bold leading-snug">${escapeHtml(note.title)}</h3>
+              </div>
+              <button onclick="actions.closeNoteModal()" class="sketch-btn px-2.5 py-1 text-xs bg-[var(--bg-muted)] shrink-0">關閉</button>
+            </div>
+
+            <p class="text-xs p-3 rounded-xl bg-[var(--bg-muted)] border border-[var(--border-soft)] text-[var(--ink-muted)]">
+              <strong>摘要：</strong>${escapeHtml(note.summary)}
+            </p>
+
+            <div class="text-sm leading-relaxed whitespace-pre-line p-4 rounded-xl bg-[var(--bg-paper)] border border-[var(--border-soft)]">
+              ${escapeHtml(note.content)}
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${note.tags.map((tag) => `<span class="px-2.5 py-0.5 rounded-full text-xs bg-[var(--bg-muted)]">#${escapeHtml(tag)}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSidebarBody() {
+      const navList = [
+        { id: 'overview', label: '儀表板首頁', icon: '🖍️' },
+        { id: 'tasks', label: '目標任務清單', icon: '✅' },
+        { id: 'notes', label: '學習筆記', icon: '📒' }
+      ];
+
+      return `
+        <div class="h-full flex flex-col justify-between p-4 bg-[var(--bg-card)]">
+          <div class="space-y-6">
+            <div class="flex items-center gap-2.5 px-1">
+              <div class="w-9 h-9 rounded-xl bg-[var(--accent-ink-soft)] border-2 border-[var(--border-sketch)] flex items-center justify-center text-[var(--ink-main)]">
+                ${SKETCH_SVG.logo}
+              </div>
+              <div>
+                <p class="font-hand text-xl font-bold leading-none">SketchStudy</p>
+                <p class="text-[11px] text-[var(--ink-muted)] mt-0.5">手繪風學習手帳</p>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <p class="px-2 text-[11px] font-medium text-[var(--ink-soft)]">主要頁面</p>
+              ${navList.map((item) => `
+                <button onclick="actions.setNav('${item.id}')" class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-xl transition ${
+                  state.activeNav === item.id
+                    ? 'sketch-btn bg-[var(--accent-ink)] text-white'
+                    : 'hover:bg-[var(--bg-muted)] text-[var(--ink-main)]'
+                }">
+                  <span>${item.icon}</span>
+                  <span>${item.label}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="space-y-1.5">
+              <p class="px-2 text-[11px] font-medium text-[var(--ink-soft)]">科目快速切換</p>
+              <button onclick="actions.setSubject('all')" class="w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-xl ${
+                state.selectedSubjectId === 'all' ? 'bg-[var(--bg-muted)] font-bold border border-[var(--border-sketch)]' : 'hover:bg-[var(--bg-muted)]/60'
+              }">
+                <span>全部科目</span>
+                <span>${state.tasks.length}</span>
+              </button>
+              ${state.subjects.map((s) => {
+                const cnt = state.tasks.filter((t) => t.subjectId === s.id).length;
+                const active = state.selectedSubjectId === s.id;
+                return `
+                  <button onclick="actions.setSubject('${s.id}')" class="w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-xl ${
+                    active ? 'bg-[var(--bg-muted)] font-bold border border-[var(--border-sketch)]' : 'hover:bg-[var(--bg-muted)]/60'
+                  }">
+                    <span class="flex items-center gap-2 truncate">
+                      <span class="w-2.5 h-2.5 rounded-full subj-${s.color}-dot shrink-0"></span>
+                      <span class="truncate">${escapeHtml(s.name)}</span>
+                    </span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[11px] subj-${s.color}-badge">${cnt}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[var(--bg-muted)] border border-[var(--border-soft)] text-[11px] text-[var(--ink-muted)] space-y-1">
+            <p class="font-semibold text-[var(--ink-main)]">💾 localStorage 已同步</p>
+            <p>任務、筆記與主題偏好皆會自動保存於此瀏覽器。</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const pageTitles = {
+        overview: '學習儀表板首頁',
+        tasks: '目標任務清單',
+        notes: '學習筆記搜尋'
+      };
+
+      const mainContent =
+        state.activeNav === 'overview'
+          ? renderOverviewView()
+          : state.activeNav === 'tasks'
+          ? renderTasksView()
+          : renderNotesView();
+
+      document.getElementById('app').innerHTML = `
+        <div class="min-h-screen flex">
+          <!-- 桌機固定 Sidebar -->
+          <aside class="hidden lg:block w-64 shrink-0 border-r-2 border-[var(--border-sketch)] sticky top-0 h-screen">
+            ${renderSidebarBody()}
+          </aside>
+
+          <!-- 手機/平板 Drawer -->
+          ${
+            state.mobileDrawerOpen
+              ? `<div class="fixed inset-0 z-40 lg:hidden flex" onclick="if(event.target===this)actions.setMobileDrawer(false)">
+                  <div class="w-72 h-full border-r-2 border-[var(--border-sketch)] shadow-2xl">
+                    ${renderSidebarBody()}
+                  </div>
+                  <div class="flex-1 bg-black/35"></div>
+                 </div>`
+              : ''
+          }
+
+          <!-- 右側主體 -->
+          <div class="flex-1 min-w-0 flex flex-col">
+            <!-- 頂部 Header -->
+            <header class="sticky top-0 z-20 bg-[var(--bg-paper)]/90 backdrop-blur-sm border-b-2 border-[var(--border-sketch)] px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button onclick="actions.setMobileDrawer(true)" class="sketch-btn lg:hidden px-2.5 py-1.5 text-sm bg-[var(--bg-card)]" aria-label="開啟選單">
+                  ☰
+                </button>
+                <h1 class="text-base sm:text-lg font-bold truncate">${pageTitles[state.activeNav]}</h1>
+              </div>
+
+              <div class="flex items-center gap-2 sm:gap-3">
+                <div class="relative w-36 sm:w-56">
+                  <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none">🔍</span>
+                  <input
+                    type="search"
+                    value="${escapeHtml(state.globalSearch)}"
+                    oninput="actions.setGlobalSearch(this.value)"
+                    placeholder="搜尋任務或筆記..."
+                    class="sketch-input w-full pl-8 pr-2.5 py-1.5 text-xs sm:text-sm"
+                  />
+                </div>
+
+                <select
+                  aria-label="主題模式"
+                  onchange="actions.setTheme(this.value)"
+                  class="sketch-input px-2.5 py-1.5 text-xs font-medium cursor-pointer"
+                >
+                  <option value="system" ${state.theme === 'system' ? 'selected' : ''}>🌓 System</option>
+                  <option value="light" ${state.theme === 'light' ? 'selected' : ''}>☀️ Light</option>
+                  <option value="dark" ${state.theme === 'dark' ? 'selected' : ''}>🌙 Dark</option>
+                </select>
+              </div>
+            </header>
+
+            <!-- 主內容區 -->
+            <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6">
+              ${mainContent}
+            </main>
+          </div>
+        </div>
+
+        ${renderTaskModal()}
+        ${renderCreateNoteModal()}
+        ${renderNoteDetailModal()}
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
